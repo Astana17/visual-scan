@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1600" viewBox="0 0 1200 1600">
+  <rect width="1200" height="1600" fill="#edf1ec"/>
+  <rect x="90" y="70" width="1020" height="1460" rx="14" fill="#fffefb" stroke="#d4dbd5" stroke-width="3"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#183027">
+    <text x="155" y="190" font-size="50" font-weight="700">NORTH &amp; PINE STUDIO</text>
+    <text x="155" y="235" font-size="22" fill="#64726c">12 Cedar Avenue · Portland, OR 97205</text>
+    <text x="155" y="275" font-size="22" fill="#64726c">billing@northpine.example</text>
+    <text x="845" y="195" font-size="54" font-weight="700" fill="#1f684f">INVOICE</text>
+    <text x="845" y="245" font-size="22">Invoice #2048</text>
+    <text x="845" y="280" font-size="22">August 17, 2026</text>
+    <line x1="155" y1="340" x2="1045" y2="340" stroke="#bfcac3" stroke-width="3"/>
+    <text x="155" y="420" font-size="20" font-weight="700" fill="#1f684f">BILL TO</text>
+    <text x="155" y="470" font-size="27" font-weight="700">Acme Products, Inc.</text>
+    <text x="155" y="512" font-size="22">88 Market Street</text>
+    <text x="155" y="548" font-size="22">San Francisco, CA 94105</text>
+    <rect x="155" y="640" width="890" height="58" rx="4" fill="#1f684f"/>
+    <text x="180" y="678" font-size="20" font-weight="700" fill="white">DESCRIPTION</text>
+    <text x="785" y="678" font-size="20" font-weight="700" fill="white">QTY</text>
+    <text x="925" y="678" font-size="20" font-weight="700" fill="white">AMOUNT</text>
+    <text x="180" y="760" font-size="23">Brand identity workshop</text>
+    <text x="800" y="760" font-size="23">1</text>
+    <text x="925" y="760" font-size="23">$800.00</text>
+    <line x1="155" y1="798" x2="1045" y2="798" stroke="#dde3df" stroke-width="2"/>
+    <text x="180" y="865" font-size="23">Website design consultation</text>
+    <text x="800" y="865" font-size="23">4</text>
+    <text x="925" y="865" font-size="23">$440.50</text>
+    <line x1="155" y1="905" x2="1045" y2="905" stroke="#dde3df" stroke-width="2"/>
+    <text x="755" y="1010" font-size="22" fill="#64726c">SUBTOTAL</text>
+    <text x="925" y="1010" font-size="22">$1,240.50</text>
+    <text x="755" y="1060" font-size="22" fill="#64726c">TAX</text>
+    <text x="925" y="1060" font-size="22">$0.00</text>
+    <line x1="745" y1="1092" x2="1045" y2="1092" stroke="#1f684f" stroke-width="3"/>
+    <text x="755" y="1150" font-size="27" font-weight="700">AMOUNT DUE</text>
+    <text x="915" y="1205" font-size="34" font-weight="700" fill="#1f684f">$1,240.50</text>
+    <text x="155" y="1270" font-size="21" font-weight="700">Payment due September 1, 2026</text>
+    <text x="155" y="1312" font-size="20" fill="#64726c">Payment terms: Net 15. Please include invoice #2048.</text>
+    <text x="155" y="1430" font-size="22" fill="#1f684f">Thank you for your business.</text>
+  </g>
+</svg>
