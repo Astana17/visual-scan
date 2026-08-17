@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Turn document photos into useful, searchable notes." />
+    <title>Visual Scan — Document intelligence</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231f684f%22/><path d=%22M8 12V8h4M20 8h4v4M24 20v4h-4M12 24H8v-4M11 16h10M16 11v10%22 stroke=%22white%22 stroke-width=%222%22 fill=%22none%22 stroke-linecap=%22round%22/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js" defer></script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Visual Scan home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M6 10V6h4M22 6h4v4M26 22v4h-4M10 26H6v-4"/><path d="M10 16h12M16 10v12"/></svg>
+          </span>
+          <span>Visual Scan</span>
+        </a>
+        <nav class="tabs" aria-label="Main navigation">
+          <button class="tab is-active" data-view="scan" aria-selected="true">
+            <span class="tab-icon">⌁</span> Scan document
+          </button>
+          <button class="tab" data-view="results" aria-selected="false">
+            <span class="tab-icon">▤</span> Scan history
+            <span class="count-badge" id="nav-count">0</span>
+          </button>
+        </nav>
+        <div class="api-state" id="api-state"><span></span> Checking service</div>
+      </header>
+
+      <main>
+        <section class="view is-active" id="scan-view" aria-labelledby="scan-title">
+          <div class="hero">
+            <div>
+              <p class="eyebrow">DOCUMENT INTELLIGENCE</p>
+              <h1 id="scan-title">From paper to clarity<br />in a single scan.</h1>
+              <p class="hero-copy">Upload a document, tune the image, and let OCR plus AI turn it into structured, searchable information.</p>
+            </div>
+            <div class="stepper" aria-label="Scanning workflow">
+              <div class="step is-current" data-step="1"><b>1</b><span>Capture<small>Add your document</small></span></div>
+              <div class="step-line"></div>
+              <div class="step" data-step="2"><b>2</b><span>Extract<small>Read every word</small></span></div>
+              <div class="step-line"></div>
+              <div class="step" data-step="3"><b>3</b><span>Understand<small>Organize with AI</small></span></div>
+            </div>
+          </div>
+
+          <div class="workspace-grid">
+            <section class="panel image-panel">
+              <div class="panel-heading">
+                <div><span class="section-number">01</span><div><h2>Document image</h2><p>Upload a clear photo or use your camera</p></div></div>
+                <span class="file-chip" id="file-chip" hidden></span>
+              </div>
+
+              <div class="upload-zone" id="upload-zone" tabindex="0" role="button" aria-label="Upload document image">
+                <input id="file-input" type="file" accept="image/*" hidden />
+                <div class="upload-art" aria-hidden="true">
+                  <svg viewBox="0 0 88 88"><rect x="18" y="8" width="52" height="68" rx="6"/><path d="M29 27h30M29 38h22M29 49h27"/><circle cx="65" cy="67" r="15"/><path d="M65 60v14M58 67h14"/></svg>
+                </div>
+                <h3>Drop your document here</h3>
+                <p>or choose how you’d like to add it</p>
+                <div class="upload-actions">
+                  <button class="button primary" id="browse-button" type="button">Choose a file</button>
+                  <button class="button secondary" id="camera-button" type="button"><span>◉</span> Use camera</button>
+                </div>
+                <small>PNG, JPG or WEBP · Up to 15 MB</small>
+              </div>
+
+              <div class="editor" id="editor" hidden>
+                <div class="canvas-wrap" id="canvas-wrap">
+                  <canvas id="document-canvas"></canvas>
+                  <div class="crop-help" id="crop-help" hidden>Drag on the image to select a crop</div>
+                </div>
+                <div class="editor-toolbar" aria-label="Image tools">
+                  <button data-tool="rotate-left" title="Rotate left">↶ <span>Rotate</span></button>
+                  <button data-tool="rotate-right" title="Rotate right">↷ <span>Rotate</span></button>
+                  <button data-tool="grayscale" title="Convert to grayscale">◐ <span>Grayscale</span></button>
+                  <button data-tool="threshold" title="Increase contrast">◑ <span>Contrast</span></button>
+                  <button data-tool="crop" title="Crop image">⌗ <span>Crop</span></button>
+                  <button data-tool="reset" title="Reset image">↺ <span>Reset</span></button>
+                  <button class="replace-link" id="replace-button">Replace</button>
+                </div>
+              </div>
+
+              <div class="camera-view" id="camera-view" hidden>
+                <video id="camera-video" autoplay playsinline></video>
+                <div class="camera-actions">
+                  <button class="button primary" id="capture-button">Capture photo</button>
+                  <button class="button ghost" id="close-camera-button">Cancel</button>
+                </div>
+              </div>
+
+              <button class="button scan-button" id="ocr-button" disabled>
+                <span class="scan-icon">⌁</span><span>Extract text from image</span>
+              </button>
+              <div class="progress" id="ocr-progress" hidden>
+                <div><span id="progress-label">Preparing OCR…</span><strong id="progress-value">0%</strong></div>
+                <div class="progress-track"><span id="progress-bar"></span></div>
+              </div>
+            </section>
+
+            <section class="panel text-panel">
+              <div class="panel-heading">
+                <div><span class="section-number">02</span><div><h2>Extracted text</h2><p>Review and edit before analysis</p></div></div>
+                <button class="copy-button" id="copy-button" disabled>Copy</button>
+              </div>
+              <div class="text-wrap">
+                <textarea id="extracted-text" placeholder="Your extracted text will appear here…" spellcheck="true"></textarea>
+                <span class="char-count" id="char-count">0 characters</span>
+              </div>
+              <button class="button analyze-button" id="analyze-button" disabled>
+                <span>✦</span><span>Analyze &amp; save document</span><small>Classify · Summarize · Extract details</small>
+              </button>
+              <p class="privacy-note"><span>♢</span> Your image stays in this browser. Only reviewed text is sent for analysis.</p>
+            </section>
+          </div>
+
+          <section class="analysis-section" id="analysis-section" hidden>
+            <div class="analysis-heading">
+              <div><p class="eyebrow">AI ANALYSIS</p><h2>Here’s what we found</h2></div>
+              <span class="source-pill" id="source-pill"></span>
+            </div>
+            <div class="analysis-grid">
+              <article class="analysis-card category-card">
+                <span class="card-kicker">DOCUMENT TYPE</span>
+                <div class="category-row"><span class="category-icon">◈</span><strong id="result-category">—</strong></div>
+              </article>
+              <article class="analysis-card summary-card">
+                <span class="card-kicker">SUMMARY</span>
+                <p id="result-summary"></p>
+              </article>
+              <article class="analysis-card details-card">
+                <span class="card-kicker">KEY DETAILS</span>
+                <div class="detail-groups" id="result-details"></div>
+              </article>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="results-view" aria-labelledby="results-title">
+          <div class="results-header">
+            <div><p class="eyebrow">YOUR LIBRARY</p><h1 id="results-title">Scan history</h1><p>Everything you’ve scanned, organized in one place.</p></div>
+            <button class="button primary" id="new-scan-button">＋ New scan</button>
+          </div>
+          <div class="history-panel">
+            <div class="history-tools">
+              <label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Search filenames, text, or summaries…" /></label>
+              <label class="filter-label">Type <select id="type-filter"><option value="">All documents</option></select></label>
+              <label class="filter-label">Sort <select id="sort-select"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="filename">Filename A–Z</option><option value="type">Document type</option></select></label>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Document</th><th>Scanned</th><th>Extracted text</th><th>Type</th><th>Summary</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody id="results-body"></tbody>
+              </table>
+              <div class="empty-state" id="empty-state" hidden>
+                <span>⌁</span><h3>No scans found</h3><p>Start with a document image and your results will appear here.</p><button class="button primary" data-go-scan>Scan a document</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog id="document-dialog">
+      <button class="dialog-close" aria-label="Close">×</button>
+      <p class="eyebrow">SAVED SCAN</p><h2 id="dialog-title"></h2>
+      <div class="dialog-meta" id="dialog-meta"></div>
+      <h3>Summary</h3><p id="dialog-summary"></p>
+      <h3>Extracted text</h3><pre id="dialog-text"></pre>
+    </dialog>
+  </body>
+</html>
