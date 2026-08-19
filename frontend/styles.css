@@ -92,6 +92,7 @@ canvas.is-cropping { cursor: crosshair; outline: 3px solid var(--amber); touch-a
 .scan-button { width: 100%; margin-top: 15px; padding: 13px; background: #edf2ee; color: var(--green); border: 1px solid #dce7df; }
 .scan-button:not(:disabled):hover { background: var(--green-soft); }
 .scan-icon { font-size: 18px; }
+.ocr-note { margin: 8px 0 0; text-align: center; color: var(--muted); font-size: 9px; }
 .progress { margin-top: 12px; }
 .progress > div:first-child { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 6px; }
 .progress-track { height: 5px; background: #e6eae7; border-radius: 5px; overflow: hidden; }

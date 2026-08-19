@@ -4,6 +4,14 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const state = { filename: "document.jpg", records: [], stream: null, busy: false };
 const editor = new ImageEditor($("#document-canvas"), $("#canvas-wrap"));
+const OCR_TIMEOUT_MS = 120_000;
+const OCR_STAGES = {
+  "loading tesseract core": [0, .12, "Loading OCR engine"],
+  "initializing tesseract": [.12, .1, "Starting OCR engine"],
+  "loading language traineddata": [.22, .23, "Loading English language data"],
+  "initializing api": [.45, .1, "Preparing text recognition"],
+  "recognizing text": [.55, .44, "Reading document"],
+};
 
 function showToast(message, error = false) {
   const toast = $("#toast");
@@ -115,32 +123,88 @@ async function runOcr() {
   if (!window.Tesseract) return showToast("OCR could not load. Check your connection and try again.", true);
   state.busy = true;
   $("#ocr-button").disabled = true;
+  clearTimeout(runOcr.hideTimer);
+  setOcrProgress("Preparing OCR", 0);
   $("#ocr-progress").hidden = false;
+  let worker = null;
+  let stopWorkerWhenReady = false;
+  let succeeded = false;
   try {
-    const result = await window.Tesseract.recognize($("#document-canvas"), "eng", {
-      logger(message) {
-        const progress = Math.round((message.progress || 0) * 100);
-        $("#progress-label").textContent = formatStatus(message.status);
-        $("#progress-value").textContent = `${progress}%`;
-        $("#progress-bar").style.width = `${progress}%`;
-      },
-    });
-    $("#extracted-text").value = result.data.text.trim();
-    updateTextState();
+    const operation = (async () => {
+      const createdWorker = await window.Tesseract.createWorker(
+        "eng",
+        window.Tesseract.OEM?.LSTM_ONLY ?? 1,
+        { logger: updateOcrProgress },
+      );
+      if (stopWorkerWhenReady) {
+        await createdWorker.terminate();
+        throw new Error("OCR operation was stopped");
+      }
+      worker = createdWorker;
+      return worker.recognize($("#document-canvas"));
+    })();
+    const result = await withTimeout(operation, OCR_TIMEOUT_MS);
+    const text = result.data.text.trim();
+    if (!text) {
+      const error = new Error("No readable text was detected");
+      error.code = "OCR_NO_TEXT";
+      throw error;
+    }
+    $("#extracted-text").value = text;
+    setOcrProgress("Text extraction complete", 100);
     setStep(3);
+    succeeded = true;
     showToast("Text extraction complete.");
   } catch (error) {
     console.error(error);
-    showToast("OCR failed. Try a clearer image or stronger contrast.", true);
+    setOcrProgress("OCR could not finish", 0);
+    if (error.code === "OCR_TIMEOUT") {
+      showToast("OCR took too long. Reload the page and try a smaller or clearer image.", true);
+    } else if (error.code === "OCR_NO_TEXT") {
+      showToast("No readable text was found. Try contrast, crop closer, and scan again.", true);
+    } else {
+      showToast("OCR failed to initialize. Check your internet connection, reload, and try again.", true);
+    }
   } finally {
+    stopWorkerWhenReady = true;
+    if (worker) {
+      try { await worker.terminate(); } catch { /* Worker is already stopped. */ }
+    }
     state.busy = false;
     $("#ocr-button").disabled = false;
-    setTimeout(() => { $("#ocr-progress").hidden = true; }, 1000);
+    updateTextState();
+    runOcr.hideTimer = setTimeout(() => { $("#ocr-progress").hidden = true; }, succeeded ? 1400 : 4000);
   }
 }
 
-function formatStatus(status = "Processing") {
-  return status.replace(/\b\w/g, (character) => character.toUpperCase()).replace("Recognizing Text", "Reading document");
+function updateOcrProgress(message) {
+  const status = String(message.status || "").toLowerCase();
+  const [start, span, label] = OCR_STAGES[status] || [0, .55, "Preparing OCR"];
+  const stageProgress = Math.max(0, Math.min(1, Number(message.progress) || 0));
+  const overallProgress = Math.min(99, Math.round((start + stageProgress * span) * 100));
+  setOcrProgress(label, overallProgress);
+}
+
+function setOcrProgress(label, progress) {
+  $("#progress-label").textContent = label;
+  $("#progress-value").textContent = `${progress}%`;
+  $("#progress-bar").style.width = `${progress}%`;
+}
+
+async function withTimeout(promise, milliseconds) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error("OCR timed out");
+      error.code = "OCR_TIMEOUT";
+      reject(error);
+    }, milliseconds);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function updateTextState() {
