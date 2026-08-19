@@ -4,6 +4,20 @@ Visual Scan is a full-stack document scanner that turns an uploaded photo or cam
 
 The browser performs OCR with Tesseract.js, so document images remain on the device. The reviewed text is sent to a FastAPI backend for structured analysis through OpenAI. If no API key is configured, a deterministic offline analyzer keeps the complete workflow usable for development and demos.
 
+## Application preview
+
+### Main window
+
+The main scanner workspace keeps document capture and editable OCR output side by side. Users can upload an image, use a camera, adjust the document, and then review the extracted text before analysis.
+
+![Visual Scan main window with document upload and extracted-text panels](docs/screenshots/main-window.png)
+
+### OCR example
+
+After an image is prepared, browser-based OCR extracts its text into an editable field. This example also shows the grayscale enhancement applied to the source image; OCR itself does not require an OpenAI API key.
+
+![Visual Scan extracting editable text from a grayscale document image](docs/screenshots/ocr-example.png)
+
 ## Features
 
 - Drag-and-drop upload and mobile-friendly camera capture
