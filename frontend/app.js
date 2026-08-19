@@ -33,6 +33,13 @@ function setStep(step) {
   });
 }
 
+function clearImageToolStates() {
+  $$('[data-tool]').forEach((button) => {
+    button.classList.remove("is-active");
+    button.setAttribute("aria-pressed", "false");
+  });
+}
+
 async function checkHealth() {
   try {
     const response = await fetch("/api/health");
@@ -52,6 +59,7 @@ async function handleFile(file) {
   try {
     state.filename = file.name;
     await editor.load(file);
+    clearImageToolStates();
     $("#file-chip").textContent = file.name;
     $("#file-chip").hidden = false;
     $("#upload-zone").hidden = true;
@@ -92,6 +100,7 @@ async function captureCamera() {
   snapshot.getContext("2d").drawImage(video, 0, 0);
   state.filename = `camera-scan-${new Date().toISOString().slice(0, 10)}.jpg`;
   await editor.load(snapshot.toDataURL("image/jpeg", .92));
+  clearImageToolStates();
   stopCamera();
   $("#upload-zone").hidden = true;
   $("#editor").hidden = false;
@@ -264,6 +273,7 @@ function resetScan() {
   $("#file-chip").hidden = true;
   $("#ocr-button").disabled = true;
   state.filename = "document.jpg";
+  clearImageToolStates();
   updateTextState();
   setStep(1);
 }
@@ -293,12 +303,38 @@ function bindEvents() {
   $("#copy-button").addEventListener("click", async () => { await navigator.clipboard.writeText($("#extracted-text").value); showToast("Text copied."); });
   $$("[data-tool]").forEach((button) => button.addEventListener("click", () => {
     const tool = button.dataset.tool;
-    if (tool === "rotate-left") editor.rotate(-1);
-    if (tool === "rotate-right") editor.rotate(1);
-    if (tool === "grayscale" || tool === "threshold") editor.applyFilter(tool);
-    if (tool === "crop") editor.startCrop();
-    if (tool === "reset") editor.reset();
+    if (tool === "rotate-left") {
+      editor.rotate(-1);
+      showToast("Image rotated left.");
+    }
+    if (tool === "rotate-right") {
+      editor.rotate(1);
+      showToast("Image rotated right.");
+    }
+    if (tool === "grayscale" || tool === "threshold") {
+      const changed = editor.applyFilter(tool);
+      button.classList.add("is-active");
+      button.setAttribute("aria-pressed", "true");
+      showToast(changed ? (tool === "grayscale" ? "Grayscale applied." : "High contrast applied.") : "The image already has this appearance.");
+    }
+    if (tool === "crop") {
+      const active = editor.startCrop();
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+      if (active) showToast("Drag across the image to choose the crop area.");
+    }
+    if (tool === "reset") {
+      editor.reset();
+      clearImageToolStates();
+      showToast("Original image restored.");
+    }
   }));
+  $("#document-canvas").addEventListener("imageeditor:cropcomplete", (event) => {
+    const cropButton = $('[data-tool="crop"]');
+    cropButton.classList.remove("is-active");
+    cropButton.setAttribute("aria-pressed", "false");
+    showToast(event.detail.applied ? "Image cropped." : "Crop canceled.", !event.detail.applied);
+  });
   ["input", "change"].forEach((name) => {
     $("#search-input").addEventListener(name, renderRecords);
     $("#type-filter").addEventListener(name, renderRecords);

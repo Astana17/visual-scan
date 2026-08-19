@@ -77,11 +77,13 @@ h1, h2, h3 { font-family: "Manrope", sans-serif; }
 .editor { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #eef0ed; }
 .canvas-wrap { height: 350px; display: grid; place-items: center; position: relative; overflow: auto; padding: 16px; background-image: linear-gradient(45deg,#e7eae7 25%,transparent 25%),linear-gradient(-45deg,#e7eae7 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e7eae7 75%),linear-gradient(-45deg,transparent 75%,#e7eae7 75%); background-size: 20px 20px; background-position: 0 0,0 10px,10px -10px,-10px 0; }
 canvas { max-width: 100%; max-height: 318px; box-shadow: 0 7px 22px rgba(23,34,31,.15); background: white; }
-canvas.is-cropping { cursor: crosshair; outline: 3px solid var(--amber); }
-.crop-help { position: absolute; bottom: 25px; color: white; background: rgba(23,34,31,.78); border-radius: 20px; padding: 7px 13px; font-size: 10px; pointer-events: none; }
+canvas.is-cropping { cursor: crosshair; outline: 3px solid var(--amber); touch-action: none; }
+.crop-selection { position: absolute; z-index: 3; border: 2px solid white; outline: 2px solid var(--amber); background: rgba(255,255,255,.1); box-shadow: 0 0 0 9999px rgba(17,31,25,.48); pointer-events: none; }
+.crop-help { position: absolute; z-index: 4; bottom: 25px; color: white; background: rgba(23,34,31,.88); border-radius: 20px; padding: 7px 13px; font-size: 10px; pointer-events: none; }
 .editor-toolbar { display: flex; align-items: center; padding: 8px; background: white; border-top: 1px solid var(--line); gap: 2px; overflow-x: auto; }
 .editor-toolbar button { border: 0; background: transparent; border-radius: 6px; padding: 7px 9px; cursor: pointer; color: var(--muted); font-size: 15px; white-space: nowrap; }
 .editor-toolbar button:hover { background: var(--surface); color: var(--green); }
+.editor-toolbar button.is-active { color: var(--green); background: var(--green-soft); box-shadow: inset 0 0 0 1px #c9ddd2; }
 .editor-toolbar button span { font-size: 9px; margin-left: 3px; }
 .editor-toolbar .replace-link { margin-left: auto; color: var(--green); font-size: 10px; font-weight: 700; }
 .camera-view { min-height: 350px; border-radius: 12px; overflow: hidden; position: relative; background: #111; }

@@ -8,11 +8,16 @@ export class ImageEditor {
     this.cropMode = false;
     this.dragStart = null;
     this.selection = null;
+    this.selectionElement = this.wrapper.querySelector("#crop-selection");
     this.bindCropEvents();
   }
 
   async load(source) {
     const image = await sourceToImage(source);
+    this.cropMode = false;
+    this.canvas.classList.remove("is-cropping");
+    this.wrapper.querySelector("#crop-help").hidden = true;
+    this.cancelCrop();
     this.original = image;
     this.rotation = 0;
     this.renderImage(image);
@@ -43,19 +48,23 @@ export class ImageEditor {
   applyFilter(type) {
     const image = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
     const data = image.data;
+    let changed = false;
     for (let index = 0; index < data.length; index += 4) {
       const luminance = data[index] * 0.299 + data[index + 1] * 0.587 + data[index + 2] * 0.114;
-      const value = type === "threshold" ? (luminance > 155 ? 255 : 0) : luminance;
+      const value = type === "threshold" ? (luminance > 155 ? 255 : 0) : Math.round(luminance);
+      if (data[index] !== value || data[index + 1] !== value || data[index + 2] !== value) changed = true;
       data[index] = data[index + 1] = data[index + 2] = value;
     }
     this.ctx.putImageData(image, 0, 0);
+    return changed;
   }
 
   startCrop() {
     this.cropMode = !this.cropMode;
     this.canvas.classList.toggle("is-cropping", this.cropMode);
     this.wrapper.querySelector("#crop-help").hidden = !this.cropMode;
-    if (!this.cropMode && this.selection) this.applyCrop();
+    if (!this.cropMode) this.cancelCrop();
+    return this.cropMode;
   }
 
   applyCrop() {
@@ -66,6 +75,7 @@ export class ImageEditor {
     this.canvas.height = height;
     this.ctx.putImageData(pixels, 0, 0);
     this.selection = null;
+    return true;
   }
 
   reset() {
@@ -73,35 +83,73 @@ export class ImageEditor {
     this.cropMode = false;
     this.canvas.classList.remove("is-cropping");
     this.wrapper.querySelector("#crop-help").hidden = true;
+    this.cancelCrop();
+  }
+
+  cancelCrop() {
+    this.dragStart = null;
+    this.selection = null;
+    this.selectionElement.hidden = true;
+  }
+
+  position(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    const clientX = Math.max(rect.left, Math.min(event.clientX, rect.right));
+    const clientY = Math.max(rect.top, Math.min(event.clientY, rect.bottom));
+    return {
+      x: Math.round((clientX - rect.left) * (this.canvas.width / rect.width)),
+      y: Math.round((clientY - rect.top) * (this.canvas.height / rect.height)),
+      clientX,
+      clientY,
+    };
+  }
+
+  updateCropSelection(end) {
+    const start = this.dragStart;
+    this.selection = {
+      x: Math.min(start.x, end.x),
+      y: Math.min(start.y, end.y),
+      width: Math.abs(end.x - start.x),
+      height: Math.abs(end.y - start.y),
+    };
+
+    const wrapperRect = this.wrapper.getBoundingClientRect();
+    this.selectionElement.style.left = `${Math.min(start.clientX, end.clientX) - wrapperRect.left + this.wrapper.scrollLeft}px`;
+    this.selectionElement.style.top = `${Math.min(start.clientY, end.clientY) - wrapperRect.top + this.wrapper.scrollTop}px`;
+    this.selectionElement.style.width = `${Math.abs(end.clientX - start.clientX)}px`;
+    this.selectionElement.style.height = `${Math.abs(end.clientY - start.clientY)}px`;
+    this.selectionElement.hidden = false;
   }
 
   bindCropEvents() {
-    const point = (event) => {
-      const rect = this.canvas.getBoundingClientRect();
-      return {
-        x: Math.round((event.clientX - rect.left) * (this.canvas.width / rect.width)),
-        y: Math.round((event.clientY - rect.top) * (this.canvas.height / rect.height)),
-      };
-    };
     this.canvas.addEventListener("pointerdown", (event) => {
       if (!this.cropMode) return;
-      this.dragStart = point(event);
+      event.preventDefault();
+      this.dragStart = this.position(event);
+      this.updateCropSelection(this.dragStart);
       this.canvas.setPointerCapture(event.pointerId);
+    });
+    this.canvas.addEventListener("pointermove", (event) => {
+      if (!this.cropMode || !this.dragStart) return;
+      this.updateCropSelection(this.position(event));
     });
     this.canvas.addEventListener("pointerup", (event) => {
       if (!this.dragStart) return;
-      const end = point(event);
-      this.selection = {
-        x: Math.max(0, Math.min(this.dragStart.x, end.x)),
-        y: Math.max(0, Math.min(this.dragStart.y, end.y)),
-        width: Math.abs(end.x - this.dragStart.x),
-        height: Math.abs(end.y - this.dragStart.y),
-      };
+      this.updateCropSelection(this.position(event));
+      const applied = this.selection.width >= 10 && this.selection.height >= 10 && this.applyCrop();
       this.dragStart = null;
       this.cropMode = false;
       this.canvas.classList.remove("is-cropping");
       this.wrapper.querySelector("#crop-help").hidden = true;
-      this.applyCrop();
+      this.selectionElement.hidden = true;
+      this.canvas.dispatchEvent(new CustomEvent("imageeditor:cropcomplete", { detail: { applied: Boolean(applied) } }));
+    });
+    this.canvas.addEventListener("pointercancel", () => {
+      this.cropMode = false;
+      this.canvas.classList.remove("is-cropping");
+      this.wrapper.querySelector("#crop-help").hidden = true;
+      this.cancelCrop();
+      this.canvas.dispatchEvent(new CustomEvent("imageeditor:cropcomplete", { detail: { applied: false } }));
     });
   }
 }
