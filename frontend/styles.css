@@ -89,10 +89,16 @@ canvas.is-cropping { cursor: crosshair; outline: 3px solid var(--amber); touch-a
 .camera-view { min-height: 350px; border-radius: 12px; overflow: hidden; position: relative; background: #111; }
 .camera-view video { width: 100%; height: 350px; display: block; object-fit: cover; }
 .camera-actions { position: absolute; bottom: 16px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; }
+.ocr-language { margin-top: 15px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; color: var(--muted); font-size: 10px; font-weight: 700; }
+.ocr-language select { width: 100%; }
 .scan-button { width: 100%; margin-top: 15px; padding: 13px; background: #edf2ee; color: var(--green); border: 1px solid #dce7df; }
 .scan-button:not(:disabled):hover { background: var(--green-soft); }
 .scan-icon { font-size: 18px; }
 .ocr-note { margin: 8px 0 0; text-align: center; color: var(--muted); font-size: 9px; }
+.ocr-quality { margin: 8px 0 0; border-radius: 7px; padding: 7px 9px; text-align: center; font-size: 9px; background: var(--surface); color: var(--muted); }
+.ocr-quality.is-high { color: var(--green); background: var(--green-soft); }
+.ocr-quality.is-medium { color: #765917; background: #fbf1d9; }
+.ocr-quality.is-low { color: #842d2d; background: #fbe5e3; }
 .progress { margin-top: 12px; }
 .progress > div:first-child { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 6px; }
 .progress-track { height: 5px; background: #e6eae7; border-radius: 5px; overflow: hidden; }

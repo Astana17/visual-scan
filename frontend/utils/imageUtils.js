@@ -24,7 +24,8 @@ export class ImageEditor {
   }
 
   renderImage(image) {
-    const maxDimension = 1800;
+    // Retain receipt-sized characters while still bounding canvas memory on mobile devices.
+    const maxDimension = 2600;
     const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height));
     this.canvas.width = Math.round((image.naturalWidth || image.width) * scale);
     this.canvas.height = Math.round((image.naturalHeight || image.height) * scale);

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1500" viewBox="0 0 900 1500">
+  <rect width="900" height="1500" fill="#edece7"/>
+  <rect x="135" y="55" width="630" height="1390" rx="5" fill="#fff" stroke="#d5d2ca"/>
+  <g fill="#202020" font-family="Courier New, DejaVu Sans Mono, monospace">
+    <text x="450" y="135" text-anchor="middle" font-size="34" font-weight="700">DEMO / ҮЛГІ</text>
+    <text x="450" y="190" text-anchor="middle" font-size="27">ТОО «ДЕМО МАРКЕТ»</text>
+    <text x="185" y="250" font-size="23">БСН/БИН 000000000000</text>
+    <text x="185" y="295" font-size="23">Астана қ. / г. Астана</text>
+    <text x="185" y="340" font-size="23">Чек №000123</text>
+    <text x="185" y="385" font-size="23">САТУ / ПРОДАЖА</text>
+    <line x1="185" y1="425" x2="715" y2="425" stroke="#202020" stroke-width="2" stroke-dasharray="9 7"/>
+    <text x="185" y="480" font-size="22">Қара шай / Чёрный чай</text>
+    <text x="185" y="525" font-size="22">2 x 750.00</text>
+    <text x="715" y="525" text-anchor="end" font-size="22">1500.00</text>
+    <line x1="185" y1="575" x2="715" y2="575" stroke="#202020" stroke-width="2" stroke-dasharray="9 7"/>
+    <text x="185" y="640" font-size="28" font-weight="700">ЖИЫНЫ / ИТОГ</text>
+    <text x="715" y="640" text-anchor="end" font-size="28" font-weight="700">1500.00 ₸</text>
+    <text x="185" y="705" font-size="21">ТӨЛЕМ / ОПЛАТА: КАРТА</text>
+    <text x="185" y="750" font-size="21">ҚҚС / НДС 12%</text>
+    <text x="715" y="750" text-anchor="end" font-size="21">160.71 ₸</text>
+    <text x="185" y="820" font-size="22">20.08.2026 12:00:00</text>
+    <line x1="185" y1="865" x2="715" y2="865" stroke="#202020" stroke-width="2" stroke-dasharray="9 7"/>
+    <text x="450" y="930" text-anchor="middle" font-size="22">Фискалдық чек</text>
+    <text x="450" y="970" text-anchor="middle" font-size="22">Фискальный чек</text>
+    <g transform="translate(330 1020)" fill="#202020">
+      <rect width="240" height="240" fill="#fff" stroke="#202020" stroke-width="10"/>
+      <path d="M20 20h55v55H20zM165 20h55v55h-55zM20 165h55v55H20z" fill="none" stroke="#202020" stroke-width="14"/>
+      <path d="M100 25h20v35h30v20h-50zM90 95h30v20h25v30h-20v25H95v-30H75v-25h15zM160 100h55v20h-25v25h30v30h-20v40h-25v-55h-25v-25h30v-15h-20zM85 190h55v25H85z"/>
+    </g>
+    <text x="450" y="1335" text-anchor="middle" font-size="23">Рақмет! / Спасибо!</text>
+    <text x="450" y="1380" text-anchor="middle" font-size="17">Synthetic sample — no real transaction</text>
+  </g>
+</svg>

@@ -8,7 +8,7 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%231f684f%22/><path d=%22M8 12V8h4M20 8h4v4M24 20v4h-4M12 24H8v-4M11 16h10M16 11v10%22 stroke=%22white%22 stroke-width=%222%22 fill=%22none%22 stroke-linecap=%22round%22/></svg>" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@500;600;700;800&amp;display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/styles.css" />
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js" defer></script>
     <script type="module" src="/app.js"></script>
@@ -97,10 +97,19 @@
                 </div>
               </div>
 
+              <label class="ocr-language" for="ocr-language">
+                <span>Document language</span>
+                <select id="ocr-language">
+                  <option value="kaz-rus-eng" selected>Қазақша + Русский + English</option>
+                  <option value="rus-eng">Русский + English</option>
+                  <option value="eng">English</option>
+                </select>
+              </label>
               <button class="button scan-button" id="ocr-button" disabled>
                 <span class="scan-icon">⌁</span><span>Extract text from image</span>
               </button>
-              <p class="ocr-note">OCR runs in your browser — no OpenAI API key required.</p>
+              <p class="ocr-note">OCR runs in your browser. The first scan downloads the selected language data.</p>
+              <p class="ocr-quality" id="ocr-quality" role="status" hidden></p>
               <div class="progress" id="ocr-progress" hidden>
                 <div><span id="progress-label">Preparing OCR…</span><strong id="progress-value">0%</strong></div>
                 <div class="progress-track"><span id="progress-bar"></span></div>

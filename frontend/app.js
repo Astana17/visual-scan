@@ -1,14 +1,15 @@
 import { ImageEditor } from "./utils/imageUtils.js";
+import { getHealth, listDocuments, processDocument, removeDocument } from "./utils/api.js";
+import { languagesForPreset, recognizeDocument } from "./utils/ocrUtils.js";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const state = { filename: "document.jpg", records: [], stream: null, busy: false };
 const editor = new ImageEditor($("#document-canvas"), $("#canvas-wrap"));
-const OCR_TIMEOUT_MS = 120_000;
 const OCR_STAGES = {
   "loading tesseract core": [0, .12, "Loading OCR engine"],
   "initializing tesseract": [.12, .1, "Starting OCR engine"],
-  "loading language traineddata": [.22, .23, "Loading English language data"],
+  "loading language traineddata": [.22, .23, "Loading selected language data"],
   "initializing api": [.45, .1, "Preparing text recognition"],
   "recognizing text": [.55, .44, "Reading document"],
 };
@@ -50,12 +51,10 @@ function clearImageToolStates() {
 
 async function checkHealth() {
   try {
-    const response = await fetch("/api/health");
-    if (!response.ok) throw new Error();
-    const health = await response.json();
+    const health = await getHealth();
     const indicator = $("#api-state");
     indicator.classList.add("is-online");
-    indicator.lastChild.textContent = health.openai_configured ? " AI connected" : " Offline analysis ready";
+    indicator.lastChild.textContent = health.openai_configured ? " AI configured" : " Offline analysis ready";
   } catch {
     $("#api-state").lastChild.textContent = " Service unavailable";
   }
@@ -67,6 +66,9 @@ async function handleFile(file) {
   try {
     state.filename = file.name;
     await editor.load(file);
+    $("#extracted-text").value = "";
+    $("#analysis-section").hidden = true;
+    $("#ocr-quality").hidden = true;
     clearImageToolStates();
     $("#file-chip").textContent = file.name;
     $("#file-chip").hidden = false;
@@ -74,6 +76,7 @@ async function handleFile(file) {
     $("#camera-view").hidden = true;
     $("#editor").hidden = false;
     $("#ocr-button").disabled = false;
+    updateTextState();
     setStep(2);
   } catch {
     showToast("We couldn’t read that image.", true);
@@ -108,6 +111,9 @@ async function captureCamera() {
   snapshot.getContext("2d").drawImage(video, 0, 0);
   state.filename = `camera-scan-${new Date().toISOString().slice(0, 10)}.jpg`;
   await editor.load(snapshot.toDataURL("image/jpeg", .92));
+  $("#extracted-text").value = "";
+  $("#analysis-section").hidden = true;
+  $("#ocr-quality").hidden = true;
   clearImageToolStates();
   stopCamera();
   $("#upload-zone").hidden = true;
@@ -115,6 +121,7 @@ async function captureCamera() {
   $("#file-chip").textContent = state.filename;
   $("#file-chip").hidden = false;
   $("#ocr-button").disabled = false;
+  updateTextState();
   setStep(2);
 }
 
@@ -126,35 +133,22 @@ async function runOcr() {
   clearTimeout(runOcr.hideTimer);
   setOcrProgress("Preparing OCR", 0);
   $("#ocr-progress").hidden = false;
-  let worker = null;
-  let stopWorkerWhenReady = false;
   let succeeded = false;
   try {
-    const operation = (async () => {
-      const createdWorker = await window.Tesseract.createWorker(
-        "eng",
-        window.Tesseract.OEM?.LSTM_ONLY ?? 1,
-        { logger: updateOcrProgress },
-      );
-      if (stopWorkerWhenReady) {
-        await createdWorker.terminate();
-        throw new Error("OCR operation was stopped");
-      }
-      worker = createdWorker;
-      return worker.recognize($("#document-canvas"));
-    })();
-    const result = await withTimeout(operation, OCR_TIMEOUT_MS);
-    const text = result.data.text.trim();
-    if (!text) {
-      const error = new Error("No readable text was detected");
-      error.code = "OCR_NO_TEXT";
-      throw error;
-    }
+    const { text, confidence } = await recognizeDocument({
+      engine: window.Tesseract,
+      source: $("#document-canvas"),
+      languages: languagesForPreset($("#ocr-language").value),
+      onProgress: updateOcrProgress,
+    });
     $("#extracted-text").value = text;
+    showOcrQuality(confidence);
     setOcrProgress("Text extraction complete", 100);
     setStep(3);
     succeeded = true;
-    showToast("Text extraction complete.");
+    showToast(confidence !== null && confidence < 60
+      ? "Text extracted with low confidence. Review it carefully."
+      : "Text extraction complete.", confidence !== null && confidence < 60);
   } catch (error) {
     console.error(error);
     setOcrProgress("OCR could not finish", 0);
@@ -162,19 +156,29 @@ async function runOcr() {
       showToast("OCR took too long. Reload the page and try a smaller or clearer image.", true);
     } else if (error.code === "OCR_NO_TEXT") {
       showToast("No readable text was found. Try contrast, crop closer, and scan again.", true);
+    } else if (error.code === "OCR_UNAVAILABLE") {
+      showToast("OCR could not load. Check your connection and try again.", true);
     } else {
       showToast("OCR failed to initialize. Check your internet connection, reload, and try again.", true);
     }
   } finally {
-    stopWorkerWhenReady = true;
-    if (worker) {
-      try { await worker.terminate(); } catch { /* Worker is already stopped. */ }
-    }
     state.busy = false;
     $("#ocr-button").disabled = false;
     updateTextState();
     runOcr.hideTimer = setTimeout(() => { $("#ocr-progress").hidden = true; }, succeeded ? 1400 : 4000);
   }
+}
+
+function showOcrQuality(confidence) {
+  const quality = $("#ocr-quality");
+  if (confidence === null) {
+    quality.hidden = true;
+    return;
+  }
+  const level = confidence >= 80 ? "High" : confidence >= 60 ? "Medium" : "Low";
+  quality.textContent = `${level} OCR confidence · ${confidence}% · Review text before analysis`;
+  quality.className = `ocr-quality is-${level.toLowerCase()}`;
+  quality.hidden = false;
 }
 
 function updateOcrProgress(message) {
@@ -189,22 +193,6 @@ function setOcrProgress(label, progress) {
   $("#progress-label").textContent = label;
   $("#progress-value").textContent = `${progress}%`;
   $("#progress-bar").style.width = `${progress}%`;
-}
-
-async function withTimeout(promise, milliseconds) {
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => {
-      const error = new Error("OCR timed out");
-      error.code = "OCR_TIMEOUT";
-      reject(error);
-    }, milliseconds);
-  });
-  try {
-    return await Promise.race([promise, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 function updateTextState() {
@@ -224,13 +212,7 @@ async function analyze() {
   const original = button.innerHTML;
   button.innerHTML = "<span>✦</span><span>Analyzing document…</span>";
   try {
-    const response = await fetch("/api/process", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename: state.filename, text }),
-    });
-    const payload = await response.json();
-    if (!response.ok) throw new Error(payload.detail || "Analysis failed");
+    const payload = await processDocument(state.filename, text);
     showAnalysis(payload);
     await loadRecords(false);
     showToast("Document analyzed and saved.");
@@ -259,9 +241,7 @@ function showAnalysis(record) {
 
 async function loadRecords(render = true) {
   try {
-    const response = await fetch("/api/documents");
-    if (!response.ok) throw new Error();
-    const payload = await response.json();
+    const payload = await listDocuments();
     state.records = payload.documents;
     $("#nav-count").textContent = payload.count;
     populateTypes();
@@ -322,15 +302,19 @@ function showRecord(id) {
 
 async function deleteRecord(id) {
   if (!confirm("Delete this saved scan? This cannot be undone.")) return;
-  const response = await fetch(`/api/documents/${encodeURIComponent(id)}`, { method: "DELETE" });
-  if (!response.ok) return showToast("Couldn’t delete that scan.", true);
-  await loadRecords();
-  showToast("Scan deleted.");
+  try {
+    await removeDocument(id);
+    await loadRecords();
+    showToast("Scan deleted.");
+  } catch (error) {
+    showToast(error.message || "Couldn’t delete that scan.", true);
+  }
 }
 
 function resetScan() {
   $("#extracted-text").value = "";
   $("#analysis-section").hidden = true;
+  $("#ocr-quality").hidden = true;
   $("#file-input").value = "";
   $("#editor").hidden = true;
   $("#upload-zone").hidden = false;
