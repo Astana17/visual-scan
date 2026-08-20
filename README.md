@@ -22,7 +22,8 @@ After an image is prepared, browser-based OCR extracts its text into an editable
 
 - Drag-and-drop upload and mobile-friendly camera capture
 - Canvas preview with 90° rotation, grayscale, high-contrast thresholding, cropping, and reset
-- In-browser English OCR with live progress feedback
+- In-browser English, Russian, and Kazakh OCR with selectable language presets
+- OCR confidence feedback and review warnings for lower-confidence scans
 - Editable extracted text with copy and character-count tools
 - Structured document classification, summary, tags, dates, and amounts
 - OpenAI structured output with a safe offline fallback
@@ -46,17 +47,22 @@ visual-scan/
 ├── frontend/
 │   ├── index.html              # Scanner and history views
 │   ├── styles.css              # Responsive application styles
-│   ├── app.js                  # UI, OCR, camera, and API integration
-│   └── utils/imageUtils.js     # Canvas image editor
-├── public/sample-docs/         # Demonstration document image
-├── tests/test_api.py           # Backend tests
+│   ├── app.js                  # UI and workflow orchestration
+│   └── utils/
+│       ├── api.js              # Backend HTTP client
+│       ├── imageUtils.js       # Canvas image editor
+│       └── ocrUtils.js         # Tesseract worker and language handling
+├── public/sample-docs/         # English invoice and multilingual receipt samples
+├── tests/                      # FastAPI and frontend OCR utility tests
+├── docs/AUDIT-CHECKLIST.md     # Rubric-by-rubric audit evidence
+├── package.json                # Dependency-free frontend test command
 ├── .env.example
 └── requirements.txt
 ```
 
 ## Local setup
 
-Requirements: Python 3.10+ and a modern browser. Internet access is needed on first use to load Tesseract.js and its English language data from the CDN.
+Requirements: Python 3.9+, a modern browser, and Node.js 18+ only when running the optional frontend unit tests. Internet access is needed on first use to load Tesseract.js and the selected OCR language data from the CDN.
 
 ```bash
 python3 -m venv .venv
@@ -66,7 +72,7 @@ cp .env.example .env
 uvicorn backend.main:app --reload
 ```
 
-Open [http://localhost:8000](http://localhost:8000). The FastAPI documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
+Open [http://localhost:8000](http://localhost:8000). FastAPI serves both the Vanilla JavaScript frontend and the backend, so there is no separate frontend build step. Interactive API documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
 
 ### OpenAI configuration
 
@@ -78,18 +84,21 @@ OPENAI_MODEL=gpt-4o-mini
 REQUIRE_OPENAI=false
 ```
 
-The backend uses the Responses API with a Pydantic schema, so the classification and extracted fields are validated before storage. `OPENAI_MODEL` can be changed to another model that supports structured output. With `REQUIRE_OPENAI=false`, missing credentials or a transient API error invokes offline analysis. Set it to `true` when an OpenAI response must be required; API failures then return HTTP 502 without saving a partial record.
+The backend uses the OpenAI Responses API with a Pydantic schema, so classification and extracted fields are validated before storage. The default `gpt-4o-mini` model supports the Responses endpoint and Structured Outputs. `OPENAI_MODEL` can be changed to another compatible OpenAI model. With `REQUIRE_OPENAI=false`, missing credentials or a transient API error invokes offline analysis and the UI labels the result accordingly. Set it to `true` when an OpenAI response must be required; a missing key or API failure then returns HTTP 502 without saving a partial record.
+
+For an audit demonstration, configure a valid key and confirm that the header reads **AI configured** and a completed result badge reads **OpenAI analysis**. The result badge—not the configuration indicator—confirms that the API call succeeded. Never commit the populated `.env` file.
 
 ## Usage
 
 1. Open **Scan document** and drop an image, choose a local file, or capture a photo.
 2. Rotate, crop, or preprocess the image. High contrast often helps faint receipts; grayscale helps colored paper.
-3. Select **Extract text from image** and wait for OCR to finish.
-4. Correct any OCR mistakes in the editable text area.
-5. Select **Analyze & save document** to classify, summarize, and extract details.
-6. Open **Scan history** to search, filter, sort, review, or delete saved scans.
+3. Select the document language. The Kazakhstan preset loads Kazakh, Russian, and English together.
+4. Select **Extract text from image** and wait for OCR to finish.
+5. Review the confidence message and correct any OCR mistakes in the editable text area.
+6. Select **Analyze & save document** to classify, summarize, and extract details.
+7. Open **Scan history** to search, filter, sort, review, or delete saved scans.
 
-Try the included image at `public/sample-docs/sample-invoice.jpg`.
+Try `public/sample-docs/sample-invoice.jpg` for English OCR and `public/sample-docs/sample-multilingual-receipt.svg` for Kazakh/Russian OCR.
 
 ## API
 
@@ -156,14 +165,17 @@ Deletes a scan and returns `204 No Content`. An unknown ID returns `404`.
 ## Tests
 
 ```bash
-pytest -q
+python -m pytest -q
+npm test
 ```
 
-The suite verifies health reporting, validation, offline classification and field extraction, persistence, listing, and deletion.
+The suites verify health reporting, validation, OpenAI failure behavior, English and multilingual offline analysis, local date/currency extraction, persistence, deletion, OCR language selection, confidence normalization, timeouts, and worker cleanup.
+
+See [docs/AUDIT-CHECKLIST.md](docs/AUDIT-CHECKLIST.md) for a complete mapping from the supplied audit questions to implementation evidence and verification commands.
 
 ## Bonus features
 
-This implementation includes camera capture, structured extraction of tags/dates/amounts, graceful offline analysis, atomic JSON storage, delete/detail actions, search/filter/sort controls, and a bundled sample document. Server-side image OCR is intentionally omitted because client-side OCR preserves image privacy and avoids uploading large files.
+This implementation includes camera capture, multilingual OCR, confidence reporting, structured extraction of tags/dates/amounts, localized offline receipt analysis, graceful AI fallback, atomic JSON storage, delete/detail actions, search/filter/sort controls, and multiple sample documents. Server-side image OCR is intentionally omitted because client-side OCR preserves image privacy and avoids uploading large files.
 
 ## Deployment
 
