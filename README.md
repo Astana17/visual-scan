@@ -1,8 +1,17 @@
-# Visual Scan
+# Visual Scan: AI Document Scanner
 
-Visual Scan is a full-stack document scanner that turns an uploaded photo or camera capture into editable text, classifies the document, summarizes it, extracts key details, and saves the result in a searchable scan history.
+Turns a photo of an invoice or receipt into editable text, a summary, and structured data: document type, dates, and amounts.
 
-The browser performs OCR with Tesseract.js, so document images remain on the device. The reviewed text is sent to a FastAPI backend for structured analysis through OpenAI. If no API key is configured, a deterministic offline analyzer keeps the complete workflow usable for development and demos.
+- OCR in English, Russian, and Kazakh, running in the browser
+- Structured extraction with the OpenAI API and Pydantic validation
+- Offline fallback when no API key is configured
+- Searchable scan history
+
+**Stack:** Python, FastAPI, OpenAI API, Tesseract.js, JavaScript
+
+*Individual project built during my studies at Tomorrow School AI.*
+
+Document images stay on the device. Only the reviewed text is sent to the FastAPI backend for analysis.
 
 ## Application preview
 
@@ -54,7 +63,6 @@ visual-scan/
 │       └── ocrUtils.js         # Tesseract worker and language handling
 ├── public/sample-docs/         # English invoice and multilingual receipt samples
 ├── tests/                      # FastAPI and frontend OCR utility tests
-├── docs/AUDIT-CHECKLIST.md     # Rubric-by-rubric audit evidence
 ├── package.json                # Dependency-free frontend test command
 ├── .env.example
 └── requirements.txt
@@ -86,7 +94,7 @@ REQUIRE_OPENAI=false
 
 The backend uses the OpenAI Responses API with a Pydantic schema, so classification and extracted fields are validated before storage. The default `gpt-4o-mini` model supports the Responses endpoint and Structured Outputs. `OPENAI_MODEL` can be changed to another compatible OpenAI model. With `REQUIRE_OPENAI=false`, missing credentials or a transient API error invokes offline analysis and the UI labels the result accordingly. Set it to `true` when an OpenAI response must be required; a missing key or API failure then returns HTTP 502 without saving a partial record.
 
-For an audit demonstration, configure a valid key and confirm that the header reads **AI configured** and a completed result badge reads **OpenAI analysis**. The result badge—not the configuration indicator—confirms that the API call succeeded. Never commit the populated `.env` file.
+The result badge shows whether an analysis came from OpenAI or the offline fallback. Never commit the populated `.env` file.
 
 ## Usage
 
@@ -171,11 +179,9 @@ npm test
 
 The suites verify health reporting, validation, OpenAI failure behavior, English and multilingual offline analysis, local date/currency extraction, persistence, deletion, OCR language selection, confidence normalization, timeouts, and worker cleanup.
 
-See [docs/AUDIT-CHECKLIST.md](docs/AUDIT-CHECKLIST.md) for a complete mapping from the supplied audit questions to implementation evidence and verification commands.
+## Design note
 
-## Bonus features
-
-This implementation includes camera capture, multilingual OCR, confidence reporting, structured extraction of tags/dates/amounts, localized offline receipt analysis, graceful AI fallback, atomic JSON storage, delete/detail actions, search/filter/sort controls, and multiple sample documents. Server-side image OCR is intentionally omitted because client-side OCR preserves image privacy and avoids uploading large files.
+Server-side image OCR is intentionally omitted: client-side OCR preserves image privacy and avoids uploading large files.
 
 ## Deployment
 
